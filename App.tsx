@@ -1147,8 +1147,6 @@ export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [activeTab, setActiveTab] = useState<ActiveTab>('studio');
 
-  // API Key State (now always derived from process.env.API_KEY)
-  const apiKey = process.env.API_KEY;
 
 
   // Studio State
@@ -1347,8 +1345,6 @@ export default function App() {
   };
 
   const handleGenerate = async () => {
-    // API key is now assumed to be available via process.env.API_KEY
-    // No direct check for `apiKey` state is needed here.
 
     setIsLoading(true);
     setError(null);
@@ -1400,7 +1396,7 @@ export default function App() {
         };
         setConfig(updatedConfig); // Update the config state with calculated dimensions
 
-        const resultUrl = await generateImage(process.env.API_KEY, updatedConfig, { // Pass the updated config
+        const resultUrl = await generateImage(updatedConfig, { // Pass the updated config
           characterImages: validCharacterImages,
           sketchImages,
           contextImage
@@ -1432,7 +1428,7 @@ export default function App() {
       setCroppedPortraitError(null);
 
       try {
-        const resultUrl = await applyPostProcessing(process.env.API_KEY, sourceImage, preset, config);
+        const resultUrl = await applyPostProcessing(sourceImage, preset, config);
         setPostProcessedImageUrl(resultUrl); // The new result is always a post-processed image.
       } catch (e: any) {
         setPostProcessingError(e.message || 'An unknown error occurred during post-processing.');
@@ -1474,7 +1470,6 @@ export default function App() {
   };
 
   const handleCropPortrait = async () => {
-    // API key is now assumed to be available via process.env.API_KEY
     const sourceImage = postProcessedImageUrl || imageUrl; // Crop from post-processed or original if no post-processing
     if (!sourceImage) return;
 
@@ -1483,7 +1478,7 @@ export default function App() {
     // setPostProcessingError(null); // Clear general post-processing error
     
     try {
-      const resultUrl = await cropPortrait(process.env.API_KEY, sourceImage); // Pass process.env.API_KEY
+      const resultUrl = await cropPortrait(sourceImage);
       setCroppedPortraitUrl(resultUrl); // Store the cropped image in its dedicated state
       setIsCroppedPortraitActive(true); // Activate display of the cropped portrait
     } catch (e: any) {
@@ -1503,7 +1498,6 @@ export default function App() {
 
 
   const handleApplyAngle = async (angle: CameraAngle) => {
-    // API key is now assumed to be available via process.env.API_KEY
     const sourceImage = postProcessedImageUrl || imageUrl;
     if (!sourceImage) return;
 
@@ -1515,7 +1509,7 @@ export default function App() {
     setActiveAngleName(angle.name);
 
     try {
-      const resultUrl = await applyCameraAngle(process.env.API_KEY, sourceImage, angle.prompt); // Pass process.env.API_KEY
+      const resultUrl = await applyCameraAngle(sourceImage, angle.prompt);
       setPostProcessedImageUrl(resultUrl);
     } catch (e: any) {
       // Simplified error handling
@@ -1550,7 +1544,6 @@ export default function App() {
   };
 
   const handleAnalyzeImage = async () => {
-    // API key is now assumed to be available via process.env.API_KEY
     if (!analysisImage) return;
 
     setIsAnalyzing(true);
@@ -1559,7 +1552,7 @@ export default function App() {
     setGeneratedJsonPrompt(null); // Clear JSON prompt when analyzing
     setIsGeneratingPrompt(false);
     try {
-        const resultText = await analyzeImage(process.env.API_KEY, analysisImage); // Pass process.env.API_KEY
+        const resultText = await analyzeImage(analysisImage);
         setAnalysisResult(resultText);
     } catch (e: any) {
       // Simplified error handling
@@ -1654,14 +1647,13 @@ export default function App() {
   };
 
   const handleExtract = async () => {
-      // API key is now assumed to be available via process.env.API_KEY
       if (!extractorImage) return;
 
       setIsExtracting(true);
       setExtractorResultUrl(null);
       setExtractorError(null);
       try {
-          const resultUrl = await extractItem(process.env.API_KEY, extractorImage, extractorDescription, extractorStyle); // Pass process.env.API_KEY
+          const resultUrl = await extractItem(extractorImage, extractorDescription, extractorStyle);
           setExtractorResultUrl(resultUrl);
       } catch (e: any) {
         // Simplified error handling
@@ -1697,7 +1689,6 @@ export default function App() {
     };
 
     const handleProcessRemoverImage = async () => {
-        // API key is now assumed to be available via process.env.API_KEY
         if (!removerImage) {
             setRemoverError("Vui lòng tải ảnh lên trước.");
             return;
@@ -1714,7 +1705,7 @@ export default function App() {
                 setRemoverLoadingMessage("Đang xóa watermark...");
                 finalPrompt = `Remove all text, watermarks, and logos from the image seamlessly. Reconstruct the cleared areas by inpainting with perfect visual consistency, meticulously matching the original lighting, color grading, texture, and grain. The final image must look untouched, with photorealistic details and no visible editing marks, blur, or artifacts. The output must only be the edited image.`;
 
-                const processedUrl = await processInpainting(process.env.API_KEY, removerImage, finalPrompt, null); // Pass process.env.API_KEY
+                const processedUrl = await processInpainting(removerImage, finalPrompt, null);
                 setRemoverProcessedImage(processedUrl);
 
             } else { // object mode
@@ -1728,12 +1719,12 @@ export default function App() {
                 }
 
                 setRemoverLoadingMessage("Bước 1/2: Phân tích ảnh...");
-                const imageContext = await describeImageContext(process.env.API_KEY, removerImage); // Pass process.env.API_KEY
+                const imageContext = await describeImageContext(removerImage);
 
                 setRemoverLoadingMessage("Bước 2/2: Đang xóa đối tượng...");
                 finalPrompt = `Remove ${removalTarget} from the image seamlessly. Reconstruct the missing area with perfect visual consistency, matching the original lighting, color grading, texture, and depth of field. The background context is: ${imageContext}. Maintain the original composition, photorealistic details, and ensure there are no visible editing marks or blur transitions. The final image must look untouched and of high-end quality, as if the removed subject never existed. The output must only be the edited image.`;
 
-                const processedUrl = await processInpainting(process.env.API_KEY, removerImage, finalPrompt, removerMaskImage); // Pass process.env.API_KEY
+                const processedUrl = await processInpainting(removerImage, finalPrompt, removerMaskImage);
                 setRemoverProcessedImage(processedUrl);
             }
         } catch (err: any) {
@@ -1798,7 +1789,6 @@ export default function App() {
     };
 
     const handleEnhance = async () => {
-        // API key is now assumed to be available via process.env.API_KEY
         if (!enhancerImage) {
             setEnhancerError("Vui lòng tải ảnh gốc.");
             return;
@@ -1812,7 +1802,7 @@ export default function App() {
         setEnhancerResultUrl(null);
         setEnhancerError(null);
         try {
-            const resultUrl = await enhanceImage(process.env.API_KEY, enhancerImage, enhancerPrompt); // Pass process.env.API_KEY
+            const resultUrl = await enhanceImage(enhancerImage, enhancerPrompt);
             setEnhancerResultUrl(resultUrl);
         } catch (e: any) {
           // Simplified error handling
@@ -1856,7 +1846,6 @@ export default function App() {
     };
 
     const handleEditImage = async () => {
-        // API key is now assumed to be available via process.env.API_KEY
         if (!editorImage) {
             setEditorError('Please upload an image first.');
             return;
@@ -1871,7 +1860,7 @@ export default function App() {
         setEditorError(null);
 
         try {
-            const resultUrl = await editImageWithPrompt(process.env.API_KEY, editorImage, editorPrompt, editorAccessoryImages, editorAspectRatio); // Pass process.env.API_KEY
+            const resultUrl = await editImageWithPrompt(editorImage, editorPrompt, editorAccessoryImages, editorAspectRatio);
             setEditorResultUrl(resultUrl);
         } catch (e: any) {
           // Simplified error handling
@@ -1912,7 +1901,6 @@ export default function App() {
     };
 
     const handleHairStyleChange = async () => {
-        // API key is now assumed to be available via process.env.API_KEY
         if (!hairStyleImage) {
             setHairStyleError('Please upload a reference image.');
             return;
@@ -1927,7 +1915,6 @@ export default function App() {
         setHairStyleError(null);
         try {
             const resultUrl = await changeHairStyle(
-                process.env.API_KEY, // Pass process.env.API_KEY
                 hairStyleImage, hairRefImage, hairPreset, hairColor,
                 hairGeneralPrompt, hairToggles, hairIntensity
             );
